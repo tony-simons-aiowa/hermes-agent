@@ -46,6 +46,7 @@ if TYPE_CHECKING:
     from hermes_sdk import Services
 
 from hermes_cli.middleware import SdkMiddleware
+from hermes_cli.plugin_command_dispatch import is_sdk_command_wrapper
 from hermes_cli.plugin_sdk import (declared_computer_use, declared_engine, legacy_entry, memory_registration,
                                    publish_profiles, registration)
 from hermes_cli.plugin_host_wire import (
@@ -302,6 +303,7 @@ class HostRuntime:
             return {"__callable__": self._remember(owner, value.apply), "sdk_middleware": value.kind}
         if callable(value) and not (allow_objects and _is_provider_object(value)):
             return {"__callable__": self._remember(owner, value), "async": is_async_callable(value),
+                    **({"sdk_command_wrapper": True} if is_sdk_command_wrapper(value) else {}),
                     "sig": describe_signature(value), "name": getattr(value, "__name__", "callback"),
                     "qualname": getattr(value, "__qualname__", None),
                     "module": getattr(value, "__module__", None)}

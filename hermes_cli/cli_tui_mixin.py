@@ -1406,8 +1406,8 @@ class CLITuiMixin:
     def _tui_submit_buffer(self, event, buf):
         """Submit the composer: inline commands, busy routing or ``_pending_input``."""
         from cli import _looks_like_slash_command
-        from hermes_cli.cli_loops_mixin import SubmittedPrompt
-        text = SubmittedPrompt(buf.text.strip())
+        from hermes_cli.cli_loops_mixin import ComposerSubmission
+        text = ComposerSubmission(buf.text.strip())
         has_images = bool(self._attached_images)
         if not (text or has_images):
             return

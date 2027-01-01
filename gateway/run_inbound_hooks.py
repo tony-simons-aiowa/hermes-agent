@@ -485,13 +485,14 @@ class GatewayInboundHooksMixin:
         if session_entry is None:
             _plugin_context.session_key = self._session_key_for_source(source)
         user_args = event.get_command_args().strip() if args is None else args
-        from hermes_cli.plugin_command_dispatch import invoke_plugin_command
+        from hermes_cli.plugin_command_dispatch import invoke_bound_plugin_command
         from gateway.plugin_messages import bind_live_source
         from gateway.plugin_command_choice import chat_choices
         from gateway.session_detached import running_key
         session_key = _plugin_context.session_key or ""
+        caller = event._original_command_caller(source) if args is None else None
         call = functools.partial(
-            invoke_plugin_command, plugin_handler, user_args, source=source,
+            invoke_bound_plugin_command, plugin_handler, user_args, caller, source=source,
             session_id=_plugin_context.session_id or "", session_key=session_key,
             platform=source.platform.value,
             # The chat's live agent, if any, backs a handler's side_question_token.

@@ -11,6 +11,8 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
+from hermes_sdk.invocation import CommandCaller, LocalOwnerCaller, TelegramDMCaller
+
 from .adapters import DISPOSED_ERROR, _rebuilt
 from .delivery import event_delivered
 from .services import bind_services
@@ -190,6 +192,7 @@ class Activation:
         return apply
 
     def command_handler(self, command: "SlashCommand") -> Callable[..., object]:
+        from hermes_cli.plugin_command_dispatch import mark_sdk_command_wrapper
         from hermes_sdk import CommandContext
 
         def invoke(
@@ -199,19 +202,24 @@ class Activation:
             session_key: str = "",
             platform: str = "",
             source: str = "",
+            _trusted_caller: CommandCaller | None = None,
         ) -> object:
+            from hermes_cli.plugin_host_wire import restore
+
+            caller = restore(_trusted_caller, CommandCaller)
             ctx = CommandContext(
                 session_id or "",
                 session_key or "",
                 platform or "",
                 source or "",
+                caller=caller if type(caller) in (LocalOwnerCaller, TelegramDMCaller) else None,
                 _services=self.services,
                 _session=self.session(session_id or ""),
             )
             return command.callback(ctx, raw_args)
 
         if not iscoroutinefunction(command.callback):
-            return invoke
+            return mark_sdk_command_wrapper(invoke)
 
         async def run(
             raw_args: str,
@@ -220,6 +228,7 @@ class Activation:
             session_key: str = "",
             platform: str = "",
             source: str = "",
+            _trusted_caller: CommandCaller | None = None,
         ) -> object:
             result = invoke(
                 raw_args,
@@ -227,10 +236,11 @@ class Activation:
                 session_key=session_key,
                 platform=platform,
                 source=source,
+                _trusted_caller=_trusted_caller,
             )
             return await result if isawaitable(result) else result
 
-        return run
+        return mark_sdk_command_wrapper(run)
 
     def cli_handler(
         self, command: "CliCommand"

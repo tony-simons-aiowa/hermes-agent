@@ -3,11 +3,27 @@
 from __future__ import annotations
 
 import inspect
+from types import FunctionType
 from typing import Any, Callable
+from weakref import WeakSet
+
+from hermes_sdk.invocation import CommandCaller
 
 _KEYWORD_KINDS = (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY)
 # Named explicitly, never through ``**kwargs``: issuing it captures the whole conversation.
 SIDE_QUESTION_TOKEN = "side_question_token"
+_CALLER = "_trusted_caller"
+_SDK_COMMAND_WRAPPERS: WeakSet[Callable] = WeakSet()
+
+
+def mark_sdk_command_wrapper(wrapper: Callable) -> Callable:
+    """Record the identity of a host-created SDK wrapper or its isolated proxy."""
+    _SDK_COMMAND_WRAPPERS.add(wrapper)
+    return wrapper
+
+
+def is_sdk_command_wrapper(handler: Callable) -> bool:
+    return type(handler) is FunctionType and handler in _SDK_COMMAND_WRAPPERS
 
 
 def invoke_plugin_command(handler: Callable, raw_args: str, *, session_agent: Any = None, **context: Any) -> Any:
@@ -22,6 +38,15 @@ def invoke_plugin_command(handler: Callable, raw_args: str, *, session_agent: An
     live agent, or None) for ``ctx.side_question`` / ``ctx.fork_session``
     (:func:`agent.side_question_lease.issue_command_token`), or None when there is nothing to lease.
     """
+    return invoke_bound_plugin_command(handler, raw_args, None, session_agent=session_agent, **context)
+
+
+def invoke_bound_plugin_command(handler: Callable, raw_args: str, caller: CommandCaller | None, /,
+                                *, session_agent: Any = None, **context: Any) -> Any:
+    """Host dispatch only. Provenance is separate from the legacy context mapping."""
+    sdk_wrapper = is_sdk_command_wrapper(handler)
+    if sdk_wrapper:
+        context.pop(_CALLER, None)
     try:
         parameters = list(inspect.signature(handler).parameters.values())
     except (TypeError, ValueError):
@@ -33,6 +58,8 @@ def invoke_plugin_command(handler: Callable, raw_args: str, *, session_agent: An
             context = {k: v for k, v in context.items() if k != parameters[0].name}
         parameters = parameters[1:]
     accepted = {p.name for p in parameters if p.kind in _KEYWORD_KINDS}
+    if sdk_wrapper and caller is not None and _CALLER in accepted:
+        context[_CALLER] = caller
     if SIDE_QUESTION_TOKEN in accepted:
         from agent.side_question_lease import issue_command_token
         context[SIDE_QUESTION_TOKEN] = None if session_agent is None else issue_command_token(session_agent)

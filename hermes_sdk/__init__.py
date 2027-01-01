@@ -2,7 +2,7 @@
 
 from . import terminal
 from .commands import CliArgument, CliContext, CliResult, CliUI
-from .invocation import CommandContext, HookContext, ToolCall
+from .invocation import CommandCaller, CommandContext, HookContext, LocalOwnerCaller, TelegramDMCaller, ToolCall
 from .snapshots import ModelOutput
 from .hooks import (
     approval,
@@ -82,6 +82,7 @@ __all__ = [
     "CliContext",
     "CliResult",
     "CliUI",
+    "CommandCaller",
     "CommandContext",
     "Completion",
     "CronJob",
@@ -95,6 +96,7 @@ __all__ = [
     "HttpService",
     "Image",
     "LlmService",
+    "LocalOwnerCaller",
     "McpResult",
     "McpService",
     "MediaService",
@@ -126,6 +128,7 @@ __all__ = [
     "SkillInfo",
     "StateService",
     "TaskChoice",
+    "TelegramDMCaller",
     "ToolCall",
     "ToolError",
     "ToolParams",

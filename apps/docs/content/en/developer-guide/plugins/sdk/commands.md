@@ -211,9 +211,36 @@ an SSH or cloud IDE session, or a machine without a display. Print the address a
 CliUI.open_browser(url: str) -> bool
 ```
 
+## CommandCaller [#command-caller]
+
+`from hermes_sdk import CommandCaller` or `from hermes_sdk.commands import CommandCaller`
+
+```python
+CommandCaller = LocalOwnerCaller | TelegramDMCaller
+```
+
+See [`LocalOwnerCaller`](./commands.md#local-owner-caller), [`TelegramDMCaller`](./commands.md#telegram-dmcaller).
+
 ## CommandContext [#command-context]
 
 The surface and session that submitted a slash command.
+
+`LocalOwnerCaller` is available only for a direct local submission from the classic composer
+when it dispatches in-process, without a gateway session. The normal gateway-backed classic CLI
+sends plugin commands through `slash.exec` and gets `caller=None`; it has no verified local-owner
+path. Neither `slash.exec` nor `command.dispatch` verifies command origin, even with a native
+ticket, which authorizes the connection only.
+
+`TelegramDMCaller` is available for an original Telegram DM command accepted by both the
+receiving bot's authorization check and normal gateway dispatch. Other paths leave `caller`
+as `None`. Neither `source` nor `platform` is proof of a caller.
+
+Use `isinstance` with `LocalOwnerCaller` or `TelegramDMCaller`. These types and `CommandCaller`
+are importable from `hermes_sdk`. A Telegram caller is not proof of plugin-specific ownership:
+still check your own user and bot bindings and any replay or consent rules before acting.
+This applies to `Plugin.command` in both isolation modes, not to tools, hooks, or registration
+of native Telegram handlers. It does not replace a native handler that needs different dispatch
+eligibility: `Plugin.command` still follows the gateway's normal slash access policy.
 
 `from hermes_sdk import CommandContext` or `from hermes_sdk.commands import CommandContext`
 
@@ -224,7 +251,10 @@ class CommandContext:
     session_key: str
     platform: str
     source: str
+    caller: CommandCaller | None = field(default=None, kw_only=True, repr=False)
 ```
+
+See [`CommandCaller`](./commands.md#command-caller).
 
 ### CommandContext.services [#command-context-services]
 
@@ -258,6 +288,31 @@ CommandContext.ask_choice(title: str, choices: Sequence[Choice]) -> str | None
 ```
 
 See [`Choice`](./services.md#choice).
+
+## LocalOwnerCaller [#local-owner-caller]
+
+The host's local operator, not a messaging sender or a session label.
+
+`from hermes_sdk import LocalOwnerCaller` or `from hermes_sdk.commands import LocalOwnerCaller`
+
+```python
+LocalOwnerCaller()
+```
+
+## TelegramDMCaller [#telegram-dmcaller]
+
+An original authorized Telegram private command and its receiving bot.
+
+`from hermes_sdk import TelegramDMCaller` or `from hermes_sdk.commands import TelegramDMCaller`
+
+```python
+TelegramDMCaller(
+    user_id: int,
+    chat_id: int,
+    bot_id: int,
+    update_id: int,
+)
+```
 
 ## CliStyle [#cli-style]
 

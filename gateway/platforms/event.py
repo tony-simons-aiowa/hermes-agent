@@ -11,9 +11,13 @@ import unicodedata
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional, cast
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, cast
 
+from gateway.config import Platform
 from gateway.session import SessionSource
+
+if TYPE_CHECKING:
+    from hermes_sdk import TelegramDMCaller
 
 _UNSET_SOURCE: SessionSource = cast(SessionSource, None)
 
@@ -273,6 +277,22 @@ class MessageEvent:
     _claimed_owner: Optional[tuple[str, Any]] = field(default=None, init=False, repr=False, compare=False)
     _turn_marker_handoff: bool = field(default=False, init=False, repr=False, compare=False)
     _stop_revoked_confirm_keys: set[str] = field(default_factory=set, init=False, repr=False, compare=False)
+
+    def _bind_original_command_caller(self, caller: "TelegramDMCaller") -> None:
+        # A live-only note, not a dataclass field: absent from serialized hook and durable events,
+        # and intentionally dropped by dataclasses.replace (e.g. a pre-dispatch rewrite).
+        self._native_command = (self.text, caller)
+
+    def _original_command_caller(self, source: SessionSource) -> Optional["TelegramDMCaller"]:
+        if (getattr(self, "_native_command", None) is None or self.message_type != MessageType.COMMAND
+                or self.internal or not self.is_command()):
+            return None
+        text, caller = self._native_command
+        if (text == self.text and self.source is source and source.platform is Platform.TELEGRAM and source.chat_type == "dm"
+                and not source.is_bot and source.user_id == str(caller.user_id)
+                and source.chat_id == str(caller.chat_id) and self.platform_update_id == caller.update_id):
+            return caller
+        return None
 
     def set_turn_origin(self, origin: Any) -> None:
         """Name the Hermes producer of this event's input; any value outside ``TURN_ORIGINS`` is none."""

@@ -7,7 +7,7 @@ from pathlib import Path
 from threading import Event
 from typing import TYPE_CHECKING, Literal, get_args
 
-from .invocation import CommandContext
+from .invocation import CommandCaller, CommandContext, LocalOwnerCaller, TelegramDMCaller
 from .services import Choice, Services
 
 if TYPE_CHECKING:
@@ -20,8 +20,11 @@ __all__ = [
     "CliStyle",
     "CliUI",
     "CliValue",
+    "CommandCaller",
     "CommandContext",
+    "LocalOwnerCaller",
     "RpcContext",
+    "TelegramDMCaller",
 ]
 
 

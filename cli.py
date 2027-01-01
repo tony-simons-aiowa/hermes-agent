@@ -1293,7 +1293,8 @@ class HermesCLI(CLIBacktrackMixin, CLIInitMixin, CLITuiRuntimeMixin, CLIProcessN
         answered = gateway_plugin_commands.run(self, base_cmd.lstrip("/"), user_args)
         if answered:
             return answered  # ran beside the plugin's hooks, tools and MCP servers in the gateway, or GONE
-        from hermes_cli.plugin_command_dispatch import invoke_plugin_command
+        from hermes_cli.cli_loops_mixin import local_composer_caller
+        from hermes_cli.plugin_command_dispatch import invoke_bound_plugin_command
         from hermes_cli.plugins import get_plugin_command_handler, resolve_plugin_command_result
         plugin_handler = get_plugin_command_handler(base_cmd.lstrip("/"))
         if not plugin_handler:
@@ -1302,8 +1303,9 @@ class HermesCLI(CLIBacktrackMixin, CLIInitMixin, CLITuiRuntimeMixin, CLIProcessN
         from hermes_cli.plugin_choices import bind_asker, clarify_asker
         try:
             with bind_asker(clarify_asker(self._clarify_callback)):  # ctx.ask_choice: the clarify panel
-                result = resolve_plugin_command_result(invoke_plugin_command(
-                    plugin_handler, user_args, source=None, session_id=session_id, session_key=session_id,
+                result = resolve_plugin_command_result(invoke_bound_plugin_command(
+                    plugin_handler, user_args, local_composer_caller(), source=None,
+                    session_id=session_id, session_key=session_id,
                     platform="cli", session_agent=getattr(self, "agent", None)))
             if result:
                 _cprint(str(result))

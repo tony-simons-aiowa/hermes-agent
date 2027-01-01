@@ -42,6 +42,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Dict, Optional
 
 from hermes_cli.middleware import SdkMiddleware
+from hermes_cli.plugin_command_dispatch import mark_sdk_command_wrapper
 from hermes_cli.plugin_host_wire import (
     Channel, HostCallableReleased, Opaque, PluginHostUnavailable, PluginHostUnsupported, declared_return,
     decode, encode, is_async_callable, restore, restore_callback_arguments, signature_from,
@@ -950,6 +951,8 @@ class PluginHost:
         # Tool override policy and hook attribution key on the defining module.
         proxy.__module__ = str(ref.get("module") or __name__)
         proxy.__hermes_plugin_host_ref__ = ref_id  # type: ignore[attr-defined]
+        if ref.get("sdk_command_wrapper") is True:
+            mark_sdk_command_wrapper(proxy)
         return proxy
 
     def _object_proxy(self, ref: dict[str, Any], base: type,

@@ -55,13 +55,50 @@ class HookContext(_Invocation):
 
 
 @dataclass(frozen=True, slots=True)
+class LocalOwnerCaller:
+    """The host's local operator, not a messaging sender or a session label."""
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class TelegramDMCaller:
+    """An original authorized Telegram private command and its receiving bot."""
+
+    user_id: int
+    chat_id: int
+    bot_id: int
+    update_id: int
+
+
+CommandCaller = LocalOwnerCaller | TelegramDMCaller
+
+
+@dataclass(frozen=True, slots=True)
 class CommandContext(_Invocation):
-    """The surface and session that submitted a slash command."""
+    """The surface and session that submitted a slash command.
+
+    `LocalOwnerCaller` is available only for a direct local submission from the classic composer
+    when it dispatches in-process, without a gateway session. The normal gateway-backed classic CLI
+    sends plugin commands through `slash.exec` and gets `caller=None`; it has no verified local-owner
+    path. Neither `slash.exec` nor `command.dispatch` verifies command origin, even with a native
+    ticket, which authorizes the connection only.
+
+    `TelegramDMCaller` is available for an original Telegram DM command accepted by both the
+    receiving bot's authorization check and normal gateway dispatch. Other paths leave `caller`
+    as `None`. Neither `source` nor `platform` is proof of a caller.
+
+    Use `isinstance` with `LocalOwnerCaller` or `TelegramDMCaller`. These types and `CommandCaller`
+    are importable from `hermes_sdk`. A Telegram caller is not proof of plugin-specific ownership:
+    still check your own user and bot bindings and any replay or consent rules before acting.
+    This applies to `Plugin.command` in both isolation modes, not to tools, hooks, or registration
+    of native Telegram handlers. It does not replace a native handler that needs different dispatch
+    eligibility: `Plugin.command` still follows the gateway's normal slash access policy.
+    """
 
     session_id: str
     session_key: str
     platform: str
     source: str
+    caller: CommandCaller | None = field(default=None, kw_only=True, repr=False)
 
     def ask_choice(self, title: str, choices: Sequence[Choice]) -> str | None:
         """Ask the person who typed the command to pick one choice and return its value.

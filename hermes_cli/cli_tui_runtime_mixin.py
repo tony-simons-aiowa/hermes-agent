@@ -181,13 +181,15 @@ class CLITuiRuntimeMixin:
                 if self.handle_bang_shell(user_input):
                     return
                 if _looks_like_slash_command(user_input):
-                    from hermes_cli.cli_loops_mixin import queued_text
+                    from hermes_cli.cli_loops_mixin import ComposerSubmission, queued_text
                     # A turn-queuing command (/goal, /plan, a skill) takes the composer images via
                     # queue_slash_turn; a returned seed carries what is left; otherwise they go back
                     # on the composer instead of vanishing with the command.
                     self._slash_submit_images, seed = list(submit_images), None
                     try:
-                        seed = self._tui_run_slash_input(queued_text(user_input, original))
+                        command = (ComposerSubmission(user_input, submitted_at=original.submitted_at)
+                                   if isinstance(original, ComposerSubmission) else queued_text(user_input, original))
+                        seed = self._tui_run_slash_input(command)
                     finally:  # a command that raises gives them back too
                         submit_images, self._slash_submit_images = list(self._slash_submit_images or ()), None
                         if seed is None and submit_images:

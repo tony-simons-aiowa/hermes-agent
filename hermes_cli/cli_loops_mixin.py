@@ -29,6 +29,10 @@ class SubmittedPrompt(str):
         return item
 
 
+class ComposerSubmission(SubmittedPrompt):
+    """Text submitted by the local composer, never manufactured by slash commands or workers."""
+
+
 class AutomaticPrompt(str):
     """Queue provenance survives until dequeue; matching text typed by a person stays human."""
 
@@ -45,6 +49,18 @@ class AutomaticPrompt(str):
 
 
 _slash_origin = ContextVar("slash_origin", default=None)
+
+
+def local_composer_caller():
+    if isinstance(_slash_origin.get(), ComposerSubmission):
+        import os
+
+        from hermes_sdk import LocalOwnerCaller
+
+        # Exclusion only: the composer is the positive signal, not absent environment labels.
+        if not (os.environ.get("HERMES_PTY_HOST") or os.environ.get("HERMES_TUI_DASHBOARD")):
+            return LocalOwnerCaller()
+    return None
 
 
 def preserve_slash_origin(dispatch):

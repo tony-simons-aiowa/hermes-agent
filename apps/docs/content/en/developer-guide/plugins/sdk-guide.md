@@ -100,6 +100,14 @@ Install the directory using the [plugin installation guide](../../user-guide/fea
   - Use `services.llm.complete(messages, task="label_vision", purpose="read_label", temperature=0.25, timeout=30)` to route through a task declared with `plugin.auxiliary_task`.
 - Register commands, skills and RPC methods on `plugin`:
   - `@plugin.command("voice-login")` receives `(ctx, raw_args)`.
+    If a command requires a verified caller, check [`ctx.caller`](./sdk/commands.md#command-context)
+    and refuse when it is `None`. `LocalOwnerCaller` is only available for direct local classic
+    composer submissions dispatched in-process without a gateway session. The normal gateway-backed
+    classic CLI sends plugin commands through `slash.exec`, which leaves `caller` as `None` even with
+    a native ticket. `command.dispatch` also leaves it unset. A verified original Telegram DM
+    includes its receiving bot and update ID, but does not prove the sender is an owner of your plugin.
+    Slash command registration does not install a native Telegram handler or bypass the gateway's
+    slash policy.
   - `@plugin.cli_command("voice-info", arguments=(CliArgument("user"),))` receives `(ctx, args)` with only declared values. Arguments can declare `kind=float`, `choices`, a `default`, `optional=True` for a positional and `repeat=True` for an option (arriving as a tuple). Return `CliResult(text, status)` to exit with a nonzero status.
   - `plugin.skill("listen", "guide/SKILL.md")` publishes a package-relative file as `reply-note:listen`.
   - `@plugin.rpc("voice.name")` serves an RPC method as `plugin.reply-note.voice.name`.

@@ -240,6 +240,11 @@ def build_update_processor(adapter) -> PerChatUpdateProcessor:
 class TelegramApplication(Application):
     __slots__ = ("_claim_completions", "_current_claim", "adapter")
 
+    def is_receiving_update(self, update: Update) -> bool:
+        """Whether this is the original update in the application's live dispatch."""
+        claim = self._current_claim.get()
+        return claim is not None and claim.owners > 0 and claim.update is update and not claim.failed
+
     def __init__(self, *, adapter, **kwargs):
         super().__init__(**kwargs)
         self.adapter = adapter
