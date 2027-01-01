@@ -348,6 +348,23 @@ features should still load without the verifier. A verifier must remain usable w
 manager is routinely unloaded: the dashboard retains the existing verifier until replaced or
 withdrawn. Targeted unload or rediscovery without the declaration withdraws it.
 
+## Read live session status from a dashboard
+
+Call `await dashboard.live_snapshot()` on the `DashboardServices` passed to a dashboard backend
+factory. It works inside an authenticated native HTTP GET to an in-process backend for the gateway's
+launch profile, using the host's existing native session-read authorization. The dashboard must have
+its own distinct component name, explicitly opted in under
+the effective `plugins.enabled` list; enabling the parent package alone is not consent. The existing
+dashboard route gate and `plugins.disabled` list still apply.
+
+The snapshot contains only visible live session IDs, their native activity status, and the IDs and
+status of active in-process subagents stamped to those exact sessions and that profile. There's no
+selector, transcript, title, goal, configuration, or control operation. Only `healthy` can mean a
+successful empty read. `disabled` means no effective opt-in; `unsupported` covers calls without
+native request authority, hosted plugins, and managed session workers; `unavailable` covers read
+failure or a size limit (200 resident sessions or 500 active subagent records). None of those three
+states carries partial rows. This isn't a background publisher or a cross-profile feed.
+
 ## Outside the current SDK
 
 - **Global configuration:** plugins can read and write their own settings, not arbitrary keys in `config.yaml`. The host owns model selection and rollback.

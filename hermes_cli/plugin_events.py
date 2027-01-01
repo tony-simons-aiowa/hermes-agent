@@ -70,6 +70,25 @@ class SessionSummary:
 
 
 @dataclass(frozen=True, slots=True)
+class LiveSubagent:
+    subagent_id: str
+    status: Literal["queued", "running"]
+
+
+@dataclass(frozen=True, slots=True)
+class LiveSessionSummary:
+    session_id: str
+    status: Literal["idle", "starting", "working", "waiting"]
+    subagents: tuple[LiveSubagent, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class LiveSessionSnapshot:
+    state: Literal["healthy", "disabled", "unsupported", "unavailable"]
+    sessions: tuple[LiveSessionSummary, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class DashboardServices:
     plugin_id: str
     _host: DashboardHost | None = field(default=None, repr=False, compare=False)
@@ -129,6 +148,16 @@ class DashboardServices:
             )
             return tuple(SessionSummary(str(e.session.session_id), e.session.title, e.session.source,
                                         e.session.message_count) for e in entries)
+
+    async def live_snapshot(self) -> LiveSessionSnapshot:
+        """Read a bounded live snapshot inside a native HTTP request to this dashboard.
+
+        The dashboard component must be independently enabled in the request's profile. A hosted
+        plugin or a call outside the authorized request is unsupported. Only ``healthy`` can mean
+        there are no visible live sessions; other states never carry partial rows.
+        """
+        read = getattr(self._host, "live_snapshot", None)
+        return LiveSessionSnapshot("unsupported") if read is None else await read()
 
 
 class DashboardBackend(Protocol):

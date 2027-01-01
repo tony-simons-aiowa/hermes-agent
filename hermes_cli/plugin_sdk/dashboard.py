@@ -22,6 +22,7 @@ from .adapters import DISPOSED_ERROR
 from .services import bind_services
 
 if TYPE_CHECKING:
+    from hermes_cli.plugin_events import LiveSessionSnapshot
     from hermes_cli.plugins import LoadedPlugin, PluginManager
     from hermes_cli.plugins_manifest import PluginManifest
     from hermes_sdk import Services
@@ -248,8 +249,14 @@ class _ScopedContext(_ScopedFacade):
 class LocalDashboard:
     """`DashboardHost` for a router running in the Hermes process."""
 
-    def __init__(self, plugin_id: str, dashboard_dir: Path) -> None:
+    def __init__(self, plugin_id: str, dashboard_dir: Path, *, reporting: dict | None = None) -> None:
         self._plugin_id, self._root = plugin_id, Path(dashboard_dir).parent
+        self._reporting = reporting
+
+    async def live_snapshot(self) -> "LiveSessionSnapshot":
+        from .reporting import live_snapshot
+
+        return await live_snapshot(self._plugin_id, self._reporting)
 
     def _activation(self) -> _Activation:
         from agent.secret_scope import current_secret_scope

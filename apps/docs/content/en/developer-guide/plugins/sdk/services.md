@@ -2066,6 +2066,16 @@ List visible sessions under the request's profile, not the profile that imported
 DashboardServices.recent_sessions(limit: int = 20) -> tuple[SessionSummary, ...]
 ```
 
+### DashboardServices.live_snapshot [#dashboard-services-live-snapshot]
+
+Read a bounded live snapshot inside a native HTTP request to this dashboard.
+
+```python
+DashboardServices.live_snapshot() -> LiveSessionSnapshot
+```
+
+See [`LiveSessionSnapshot`](./services.md#live-session-snapshot).
+
 ## EventService [#event-service]
 
 Send this plugin's own events to connected Hermes clients.
@@ -2101,6 +2111,34 @@ IdleTaskRun(
     last_run_at: Optional[str],
     run_count: int,
 )
+```
+
+## LiveSessionSnapshot [#live-session-snapshot]
+
+`from hermes_sdk.services import LiveSessionSnapshot`
+
+```python
+LiveSessionSnapshot(state: Literal['healthy', 'disabled', 'unsupported', 'unavailable'], sessions: tuple[LiveSessionSummary, ...] = ())
+```
+
+See [`LiveSessionSummary`](./services.md#live-session-summary).
+
+## LiveSessionSummary [#live-session-summary]
+
+`from hermes_sdk.services import LiveSessionSummary`
+
+```python
+LiveSessionSummary(session_id: str, status: Literal['idle', 'starting', 'working', 'waiting'], subagents: tuple[LiveSubagent, ...])
+```
+
+See [`LiveSubagent`](./services.md#live-subagent).
+
+## LiveSubagent [#live-subagent]
+
+`from hermes_sdk.services import LiveSubagent`
+
+```python
+LiveSubagent(subagent_id: str, status: Literal['queued', 'running'])
 ```
 
 ## MediaKind [#media-kind]

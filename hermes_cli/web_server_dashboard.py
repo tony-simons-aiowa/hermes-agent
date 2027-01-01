@@ -1292,6 +1292,13 @@ async def _plugin_route_secret_scope(conn: HTTPConnection, profile: Optional[str
         yield
 
 
+async def _plugin_report_request(conn: HTTPConnection):
+    from hermes_cli.plugin_sdk.reporting import dashboard_report_request
+
+    with dashboard_report_request(conn, _plugin_api_name(conn.scope)):
+        yield
+
+
 def _mount_hosted_plugin_api(app, plugin: dict, api_file_name: str) -> None:
     """``plugins.isolation: host``: the plugin's router runs in the requesting profile's plugin host;
     this process only forwards each ``/api/plugins/<name>/`` request to it (auth and the profile
@@ -1530,11 +1537,14 @@ def _mount_one_plugin_api(app, plugin: dict[str, Any], enabled_set: set, disable
             return False
         from hermes_cli.plugin_events import dashboard_router
         from hermes_cli.plugin_sdk.dashboard import LocalDashboard
-        router = dashboard_router(mod, plugin["name"], LocalDashboard(plugin["name"], dashboard_dir))
+        router = dashboard_router(mod, plugin["name"], LocalDashboard(plugin["name"], dashboard_dir, reporting=plugin))
+        dependencies = [Depends(_plugin_route_secret_scope)]
+        if vars(mod).get("dashboard_backend") is not None:
+            dependencies.append(Depends(_plugin_report_request, scope="function"))
         app.include_router(
             router,
             prefix=f"/api/plugins/{plugin['name']}",
-            dependencies=[Depends(_plugin_route_secret_scope)],
+            dependencies=dependencies,
         )
         _log.info("Mounted plugin API routes: /api/plugins/%s/", plugin["name"])
         return True

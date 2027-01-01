@@ -106,6 +106,22 @@ def _session_mutation_context(request, profile):
     return authority, SessionActor(subject, authority.profile_id, capabilities, 'http')
 
 
+def _native_session_read_context(request):
+    """Narrow the native HTTP session host's decision to a request-local live reader."""
+    from dataclasses import replace
+    from fastapi import HTTPException
+
+    native = getattr(request.state, 'native_http_principal', None)
+    # The HTTP boundary has already verified the issuer's capabilities for this purpose.
+    if native is None or native['purpose'] != 'native-http':
+        raise HTTPException(status_code=403, detail='native_session_read_required')
+    authority, actor = _session_mutation_context(request, profile=None)
+    capabilities = actor.capabilities & {'session:read'}
+    if not capabilities:
+        raise HTTPException(status_code=403, detail='native_session_read_required')
+    return authority, replace(actor, capabilities=capabilities)
+
+
 @contextmanager
 def _native_history_transport(request, authority, actor):
     """Bind a verified native HTTP actor as a native legacy transport for one mutation."""
