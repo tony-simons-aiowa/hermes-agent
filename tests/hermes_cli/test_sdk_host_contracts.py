@@ -75,14 +75,14 @@ def _package(family):
     declaration = "plugin.memory(Example)" if family == "MemoryProvider" else "plugin.provider(Example())"
     return header + f"""
 class Example({family}):
-    name = prefix = "sdktest"
+    name = prefix = display_name = "sdktest"
     def process(self): return os.getpid()
     def is_available(self): return True
     def unused(self, *args, **kwargs): raise AssertionError("unexpected provider call")
     initialize = get_tool_schemas = generate = synthesize = transcribe = unused
     create_session = close_session = emergency_cleanup = create_environment = unused
     update_from_response = should_compress = compress = route_task = fetch = unused
-    autocomplete = expand = evaluate = has_page = create_backend = unused
+    autocomplete = expand = evaluate = has_page = create_backend = verify_session = unused
 
 {declaration}
 """
@@ -98,10 +98,14 @@ def test_provider_round_trip(tmp_path, monkeypatch, family):
     with isolated_provider_registry():
         try:
             manager.discover_and_load(force=True)
-            if family == "BrowserPageBackend":
+            in_process_only = {
+                "BrowserPageBackend": "register_browser_page_backend",
+                "DashboardSessionVerifier": "register_dashboard_auth_provider",
+            }
+            if family in in_process_only:
                 (failure,) = manager.failed_loads()
                 assert failure.error
-                assert "register_browser_page_backend" in failure.error
+                assert in_process_only[family] in failure.error
                 assert "plugins.isolation: in_process" in failure.error
                 return
             assert not manager.failed_loads()

@@ -329,11 +329,31 @@ process handles and requires `in_process`.
 `BrowserPageBackend` requires `in_process` and a bundled, verified or official
 plugin. Its `evaluate` method returns a `PageValue`.
 
+## Verify a pre-issued dashboard session
+
+Trusted in-process plugins can declare a `DashboardSessionVerifier` with `plugin.provider(...)`.
+Import it and `DashboardSession` from `hermes_sdk.providers`. Use a stable provider name and, if
+the verifier needs profile-owned files, bind its path at activation with
+`plugin.provider(lambda services: Verifier(services.profile_home))`.
+
+Implement `verify_session(*, access_token: str) -> DashboardSession | None`. Return `None` for
+an unknown, expired or revoked credential. A verified result contains only `user_id`,
+`display_name` and `expires_at` (Unix seconds). Do not cache or log the presented credential.
+This is a dashboard session verifier, not a login, token issuance, refresh or service-token API.
+It does not change which credentials the Webapp accepts as standalone bearers.
+
+Only the launch profile can register a verifier. The isolated plugin host refuses this
+registration without forwarding the credential. Use `optional=True` if unrelated plugin
+features should still load without the verifier. A verifier must remain usable when the plugin
+manager is routinely unloaded: the dashboard retains the existing verifier until replaced or
+withdrawn. Targeted unload or rediscovery without the declaration withdraws it.
+
 ## Outside the current SDK
 
 - **Global configuration:** plugins can read and write their own settings, not arbitrary keys in `config.yaml`. The host owns model selection and rollback.
 - **Environment files:** plugins can read their declared secrets and show where the user can configure them. They cannot write arbitrary `.env` entries through the SDK.
 - **Vault and routing:** Browser vault fills, raw provider authorization headers, credential stores and internal tier routing belong to the host. A browser provider does not grant access to vault operations. Use `services.oauth` for a declared OAuth client.
+- **Interactive dashboard authentication:** OAuth, OIDC and password sign-in providers still use the [legacy dashboard auth API](../../user-guide/features/webapp-auth.md#custom-providers).
 
 If your plugin depends on one of these, or on anything else the SDK lacks, ask for a seam now. [Open an issue](https://github.com/NousResearch/hermes-agent/issues/new?template=feature_request.yml) that names the plugin, what it needs and the legacy API it uses today, and reach out on [Discord](https://discord.gg/NousResearch) early, well before the January 31, 2027 catalog deadline.
 

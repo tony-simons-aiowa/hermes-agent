@@ -548,8 +548,8 @@ Every login start, success, failure, session-verify failure, and `peer_control` 
 
 ## Custom providers [#custom-providers]
 
-:::caution[Not covered by the Python SDK yet]
-`hermes_sdk` does not cover `ctx.register_dashboard_auth_provider` yet. The catalog deadline applies to plugins that use it too: starting January 31, 2027, plugin catalog CI rejects Python plugins that do not use the [Python SDK](../../developer-guide/plugins/sdk-guide.md). If your plugin needs this API, [ask for a seam now](../../developer-guide/plugins/sdk-guide.md#outside-the-current-sdk).
+:::caution[Interactive providers still use the legacy API]
+The Python SDK supports [non-interactive dashboard session verification](../../developer-guide/plugins/sdk-guide.md#verify-a-pre-issued-dashboard-session), not custom OAuth, OIDC or password sign-in. Starting January 31, 2027, plugin catalog CI rejects Python plugins that do not use the [Python SDK](../../developer-guide/plugins/sdk-guide.md). If your plugin needs an interactive auth API, [ask for a seam now](../../developer-guide/plugins/sdk-guide.md#outside-the-current-sdk).
 :::
 
 To plug in a custom OAuth, OIDC, or password identity provider, write a Hermes plugin that registers a `DashboardAuthProvider`:

@@ -43,6 +43,7 @@ _PROVIDER_REGISTRARS: Mapping[tuple[str, str], str] = MappingProxyType({
     ("agent.browser_page_backend", "BrowserPageBackend"): "register_browser_page_backend",
     ("agent.browser_provider", "BrowserProvider"): "register_browser_provider",
     ("agent.terminal_env_provider", "TerminalEnvironmentProvider"): "register_sdk_terminal",
+    ("hermes_sdk.providers", "DashboardSessionVerifier"): "register_dashboard_auth_provider",
 })
 
 
@@ -387,7 +388,17 @@ class Activation:
             raise TypeError("Unknown provider family")
         if not matched:
             return  # computer_use.backend selects the package directory, and its loader imports the driver
-        handle = getattr(self.ctx, matched)(provider)
+        register = getattr(self.ctx, matched)
+        if matched == "register_dashboard_auth_provider":
+            from .dashboard_session import SessionVerifierAdapter
+            from hermes_sdk.providers import DashboardSessionVerifier
+
+            # RemotePluginContext refuses this registrar locally, before any RPC.
+            # The native registrar owns scope, replacement and teardown.
+            assert isinstance(provider, DashboardSessionVerifier)
+            handle = register(SessionVerifierAdapter(provider))
+        else:
+            handle = register(provider)
         if matched == "register_context_reference":
             return
         if handle is None:

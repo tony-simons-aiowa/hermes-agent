@@ -2,7 +2,9 @@
 
 import importlib
 import sys
+from abc import ABC, abstractmethod
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -56,24 +58,6 @@ if TYPE_CHECKING:
         UIElement,
     )
 
-    Provider = (
-        BrowserProvider
-        | BrowserPageBackend
-        | ModelProvider
-        | ImageGenProvider
-        | TTSProvider
-        | TerminalEnvironmentProvider
-        | TranscriptionProvider
-        | VideoGenProvider
-        | ProviderProfile
-        | ContextEngine
-        | ContextReferenceProvider
-        | DelegationProvider
-        | WebSearchProvider
-        | SecretSource
-        | ComputerUseProvider
-    )
-
 __all__ = [
     "DEFAULT_ASPECT_RATIO",
     "ActionResult",
@@ -86,6 +70,8 @@ __all__ = [
     "ContextCompletionItem",
     "ContextEngine",
     "ContextReferenceProvider",
+    "DashboardSession",
+    "DashboardSessionVerifier",
     "DelegationProvider",
     "DelegationRouteError",
     "ErrorKind",
@@ -118,6 +104,57 @@ __all__ = [
     "video_error",
     "video_result",
 ]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DashboardSession:
+    """Verified caller metadata, without credentials. ``expires_at`` is Unix seconds."""
+
+    user_id: str
+    display_name: str
+    expires_at: int
+
+
+class DashboardSessionVerifier(ABC):
+    """Verify provisioned credentials in the dashboard's existing session gate.
+
+    Set a stable provider ``name`` and ``display_name``. Declare the instance or a
+    factory using ``Plugin.provider``. Only the launch profile can register it,
+    and only in process. There is no login, refresh, or service-token route.
+    """
+
+    name: str
+    display_name: str
+
+    @abstractmethod
+    def verify_session(self, *, access_token: str) -> DashboardSession | None:
+        """Verify the presented credential; return None if unknown, expired or revoked.
+
+        Treat the credential as secret. Do not retain or log it. The callback must
+        remain usable across routine profile-manager teardown until the host
+        replaces or withdraws the registration.
+        """
+
+
+if TYPE_CHECKING:
+    Provider = (
+        BrowserProvider
+        | BrowserPageBackend
+        | ModelProvider
+        | ImageGenProvider
+        | TTSProvider
+        | TerminalEnvironmentProvider
+        | TranscriptionProvider
+        | VideoGenProvider
+        | ProviderProfile
+        | ContextEngine
+        | ContextReferenceProvider
+        | DelegationProvider
+        | WebSearchProvider
+        | SecretSource
+        | ComputerUseProvider
+        | DashboardSessionVerifier
+    )
 
 
 _remote_interrupt: Callable[[], bool] | None = None
@@ -184,6 +221,7 @@ def _families() -> tuple[tuple[str, str], ...]:
         ("agent.web_search_provider", "WebSearchProvider"),
         ("agent.secret_sources.base", "SecretSource"),
         ("tools.computer_use.backend", "ComputerUseProvider"),
+        ("hermes_sdk.providers", "DashboardSessionVerifier"),
     )
 
 

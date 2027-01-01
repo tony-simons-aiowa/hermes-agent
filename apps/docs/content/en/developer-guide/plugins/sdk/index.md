@@ -287,6 +287,8 @@ Public imports from `hermes_sdk` and its submodules.
 [`ComputerUseProvider`](./providers.md#computer-use-provider),
 [`ContextCompletionItem`](./providers.md#context-completion-item),
 [`ContextReferenceProvider`](./providers.md#context-reference-provider),
+[`DashboardSession`](./providers.md#dashboard-session),
+[`DashboardSessionVerifier`](./providers.md#dashboard-session-verifier),
 [`DelegationProvider`](./providers.md#delegation-provider),
 [`DelegationRouteError`](./providers.md#delegation-route-error),
 [`ErrorKind`](./providers.md#error-kind), [`FetchResult`](./providers.md#fetch-result),

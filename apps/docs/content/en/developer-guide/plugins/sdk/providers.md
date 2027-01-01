@@ -1078,6 +1078,53 @@ Required in subclasses.
 ContextReferenceProvider.expand(target: str) -> str | None
 ```
 
+## DashboardSession [#dashboard-session]
+
+Verified caller metadata, without credentials. `expires_at` is Unix seconds.
+
+`from hermes_sdk.providers import DashboardSession`
+
+```python
+DashboardSession(
+    *,
+    user_id: str,
+    display_name: str,
+    expires_at: int,
+)
+```
+
+## DashboardSessionVerifier [#dashboard-session-verifier]
+
+Verify provisioned credentials in the dashboard's existing session gate.
+
+Set a stable provider `name` and `display_name`. Declare the instance or a
+factory using `Plugin.provider`. Only the launch profile can register it,
+and only in process. There is no login, refresh, or service-token route.
+
+`from hermes_sdk.providers import DashboardSessionVerifier`
+
+```python
+class DashboardSessionVerifier(ABC):
+    name: str
+    display_name: str
+```
+
+### DashboardSessionVerifier.verify_session [#dashboard-session-verifier-verify-session]
+
+Verify the presented credential; return None if unknown, expired or revoked.
+
+Treat the credential as secret. Do not retain or log it. The callback must
+remain usable across routine profile-manager teardown until the host
+replaces or withdraws the registration.
+
+Required in subclasses.
+
+```python
+DashboardSessionVerifier.verify_session(*, access_token: str) -> DashboardSession | None
+```
+
+See [`DashboardSession`](./providers.md#dashboard-session).
+
 ## DelegationProvider [#delegation-provider]
 
 Abstract base class for a pluggable delegation strategy.
